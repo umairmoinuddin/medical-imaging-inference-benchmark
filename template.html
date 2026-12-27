@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medical imaging benchmark · Evidence Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:26px 4%;max-width:1260px;background:#0a151c;color:#eff6f5;font:15px/1.48 system-ui}header,nav,.line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}header{border-bottom:1px solid #30434c;padding-bottom:18px}b{font-size:19px}small,code{font:12px/1.5 ui-monospace,monospace;color:#89dfcd;letter-spacing:.4px}h1{font-size:clamp(26px,3.2vw,40px);margin:22px 0 4px;letter-spacing:-1px}p{color:#b8cbd0;margin:6px 0 16px}nav{margin:18px 0}button,select{background:#172933;border:1px solid #405661;padding:10px 13px;color:inherit;border-radius:8px;font:inherit;cursor:pointer;max-width:100%}button:hover{border-color:#97deca}#run{background:#8be0c9;color:#06231f;font-weight:700}main{display:grid;grid-template-columns:1.65fr 1fr;gap:16px}section,aside{background:#12232d;border:1px solid #2a4049;padding:18px;border-radius:15px;min-width:0}figure{margin:0;min-width:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}canvas{width:100%;aspect-ratio:1;background:black;border-radius:5px;image-rendering:pixelated}figcaption{font-weight:600;margin-bottom:9px}mark{background:#29473e;color:#acf4d3;padding:4px 10px;border-radius:6px;font-weight:600}.bad{background:#5c342e;color:#ffb9a3}dl{margin:12px 0}dl div{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #30434b}dt{color:#b8cbd0}dd{margin:0;font-weight:650}input{width:100%;accent-color:#83e1ce}a{color:#90e7d2}footer{font-size:13px;color:#a6bdc7;margin:16px 0}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}td,th{padding:9px;border-bottom:1px solid #2c424c;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{font-weight:500;color:#a8c0ca}#stats{margin-top:16px;overflow:auto}#stats p{margin:12px 0 0}#desc{font-size:13px;margin:8px 0 0}#legend{display:inline-block;width:63px;height:9px;background:linear-gradient(to right,#37434c,#e65728,#ffdc70)}@media(max-width:850px){main{grid-template-columns:1fr}body{padding:14px}section,aside{padding:12px}figcaption{font-size:13px}}
+</style>
+<header><b>Evidence Lab &nbsp; / &nbsp; Image inference</b><small>MEDMNIST+ &nbsp; • &nbsp; RESEARCH ONLY &nbsp; • &nbsp; NO CLINICAL USE</small></header>
+<h1 id="title"></h1><p>Run a convolutional neural network in your browser on labeled 64 × 64 test images. No upload or remote inference.</p>
+<nav><select aria-label="Dataset" id="task"><option value="breastmnist">Breast ultrasound</option><option value="pneumoniamnist">Pediatric chest X-ray</option></select>
+<select id="filter" aria-label="Outcome at original threshold"><option value="all">All test images</option><option value="fn">Missed targets</option><option value="fp">False alarms</option><option value="tp">True positives</option><option value="tn">True negatives</option></select>
+<div><button id="prev">←</button> <span id="position"></span> <button id="next">→</button></div><button id="run">Run inference</button></nav>
+<main><section><div class="line" style="margin-bottom:13px"><small id="case"></small><small id="time"></small></div>
+<div class="pair"><figure><figcaption>Test image</figcaption><canvas width="64" height="64" id="scan"></canvas></figure><figure><figcaption>Grad-CAM · target class</figcaption><canvas width="64" height="64" id="cam"></canvas></figure></div>
+<div class="line"><span>Low <i id="legend"></i> High</span><small id="overlap"></small></div><p id="desc"></p></section>
+<aside><div class="line"><b>Model decision</b><mark id="status"></mark></div><dl id="details"></dl><label class="line" for="cut">Score threshold <strong id="value"></strong></label><input id="cut" type="range" min="0" max="1" step="any"><button id="reset">Restore validation threshold</button><p style="font-size:13px;margin-top:12px">Scores are uncalibrated. Moving the threshold changes decisions and counts below. Case filters stay fixed at the validation threshold.</p></aside></main>
+<section id="stats"><div class="line"><b>Test split</b><small id="count"></small></div><table><thead><tr><th>Model</th><th>AUROC</th><th>Sensitivity</th><th>Specificity</th><th>Missed</th><th>False alarms</th><th>Accuracy</th></tr></thead><tbody id="metrics"></tbody></table><p id="note"></p></section>
+<footer>Images by Yang et al., <a href="https://zenodo.org/records/10519652">MedMNIST+</a> · BreastMNIST from Al-Dhabyani et al. and PneumoniaMNIST from Kermany et al. · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Enlarged for viewing with model attribution added. No clinical validation.</footer>
+<script>
+/*ENGINE*/
+const models=/*PACK*/;
+const $=id=>document.getElementById(id),decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0)),pct=x=>(100*x).toFixed(1)+'%';
+let model,ids,pos,score,labels;
+function paint(id,x,h){
+ const ctx=$(id).getContext('2d'),frame=ctx.createImageData(64,64);
+ for(let i=0;i<4096;i++){
+  const v=h?h[Math.floor(i/512)*8+Math.floor(i%64/8)]:0,a=v*.78;
+  frame.data.set([x[i]*(1-a)+a*255,x[i]*(1-a)+a*(30+185*v),x[i]*(1-a)+a*45,255],4*i)
+ }
+ ctx.putImageData(frame,0,0)
+}
+function update(){
+ const s=model.samples[ids[pos]],t=+$('cut').value,pred=Number(score>=t),ok=pred===s.label;
+ $('status').textContent=ok?'Match':pred?'False alarm':'Missed target';$('status').className=ok?'':'bad';
+ $('value').textContent=t.toFixed(4);
+ $('details').innerHTML=[['Dataset label',labels[s.label]],['CNN prediction',labels[pred]],['Target score',score.toFixed(4)],['Logistic baseline',labels[Number(s.baseline>=model.metrics.logistic.threshold)]]].map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('');
+ let tp=0,tn=0,fp=0,fn=0;
+ for(const r of model.samples){if(r.expected>=t){if(r.label)tp++;else fp++}else if(r.label)fn++;else tn++}
+ $('metrics').innerHTML=[['CNN',model.metrics.cnn.auc,{tp,tn,fp,fn}],['Logistic regression',model.metrics.logistic.auc,model.metrics.logistic]].map(([n,u,r])=>'<tr><td>'+n+'</td><td>'+u.toFixed(3)+'</td><td>'+pct(r.tp/(r.tp+r.fn))+'</td><td>'+pct(r.tn/(r.tn+r.fp))+'</td><td>'+r.fn+'</td><td>'+r.fp+'</td><td>'+pct((r.tp+r.tn)/model.samples.length)+'</td></tr>').join('')
+}
+function run(){
+ const i=ids[pos],s=model.samples[i],pixels=decode(s.image),start=performance.now(),r=forward(pixels,model);
+ $('time').textContent='CPU · '+(performance.now()-start).toFixed(1)+' ms';score=r.score;
+ $('case').textContent=$('task').value.toUpperCase()+' / TEST '+String(i).padStart(3,'0');
+ $('position').textContent=(pos+1)+' / '+ids.length;
+ $('overlap').textContent=model.metrics.exact_overlap.includes(i)?'EXACT DEVELOPMENT DUPLICATE':'';
+ paint('scan',pixels);paint('cam',pixels,r.map);
+ $('desc').textContent=(Math.max(...r.map)?'The 8 × 8 map highlights features contributing to the target logit.':'No positive activation for this target.')+' It does not outline disease or establish a diagnosis.';update()
+}
+function select(){
+ ids=model.samples.map((s,i)=>i).filter(i=>{const s=model.samples[i],p=s.expected>=model.metrics.cnn.threshold;return $('filter').value==='all'||$('filter').value===(p?(s.label?'tp':'fp'):(s.label?'fn':'tn'))});pos=0;run()
+}
+function init(){
+ model=models[$('task').value];const breast=model===models.breastmnist;
+ labels=breast?['Normal or benign','Malignant']:['Normal','Pneumonia'];
+ $('title').textContent=breast?'Breast ultrasound classification':'Pediatric chest X-ray classification';
+ $('note').textContent=breast?'Test image 76 also appears in the development data. Excluding it gives CNN AUROC '+model.metrics.cnn_excluding_exact_matches.auc.toFixed(3)+'. Normal and benign share one label.':'No exact test pixel matches found in development. Patient-level independence has not been verified.';
+ $('count').textContent=model.samples.length+' IMAGES · TARGET '+labels[1].toUpperCase();
+ $('cut').value=model.metrics.cnn.threshold;$('filter').value='all';select()
+}
+$('task').onchange=init;$('filter').onchange=select;$('cut').oninput=update;$('run').onclick=run;
+$('next').onclick=()=>{pos=(pos+1)%ids.length;run()};$('prev').onclick=()=>{pos=(pos+ids.length-1)%ids.length;run()};
+$('reset').onclick=()=>{$('cut').value=model.metrics.cnn.threshold;update()};init();
+</script></html>
