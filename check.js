@@ -1,14 +1,34 @@
-const source=require('fs').readFileSync(__dirname+'/Inference.html','utf8');
-const forward=require('./engine.js');
-const models=JSON.parse(source.split('const models=')[1].split(';\n')[0]);
-for(const [id,m] of Object.entries(models)){
- let delta=0,heatDelta=0,mismatch=0;
- for(const s of m.samples){
-  const r=forward(Buffer.from(s.image,'base64'),m),expected=Buffer.from(s.heat,'base64');
-  delta=Math.max(delta,Math.abs(r.score-s.expected));
-  heatDelta=Math.max(heatDelta,...r.map.map((v,i)=>Math.abs(Math.floor(v*255)-expected[i])));
-  if((r.score>=m.metrics.cnn.threshold)!==(s.expected>=m.metrics.cnn.threshold))mismatch++;
- }
- console.log(id,m.samples.length,{delta,heatDelta,mismatch});
- if(mismatch||delta>0.0001||heatDelta>2)throw Error('Runtime mismatch')
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const forward = require("./engine.js");
+
+function verify(page) {
+  const engine = fs.readFileSync(__dirname + "/engine.js", "utf8");
+  assert.ok(page.includes(engine), "Stale browser engine. Rebuild with export.py.");
+  const models = JSON.parse(page.split("const models=")[1].split(";\n")[0]);
+  const sizes = { breastmnist: 156, pneumoniamnist: 624 };
+  assert.deepEqual(Object.keys(models).sort(), Object.keys(sizes));
+  for (const [id, m] of Object.entries(models)) {
+    assert.equal(m.samples.length, sizes[id], id);
+    const t = m.metrics.cnn.threshold;
+    assert.ok(Number.isFinite(t) && t >= 0 && t <= 1);
+    let delta = 0, heatDelta = 0, mismatch = 0;
+    for (const s of m.samples) {
+      const pixels = Buffer.from(s.image, "base64");
+      const heat = Buffer.from(s.heat, "base64");
+      assert.equal(pixels.length, 4096);
+      assert.equal(heat.length, 64);
+      const r = forward(pixels, m);
+      assert.ok(Number.isFinite(s.expected) && Number.isFinite(r.score));
+      assert.equal(r.map.length, 64);
+      assert.ok(r.map.every(v => Number.isFinite(v) && v >= 0 && v <= 1));
+      delta = Math.max(delta, Math.abs(r.score - s.expected));
+      heatDelta = Math.max(heatDelta, ...r.map.map((v,i) => Math.abs(Math.floor(v*255) - heat[i])));
+      if ((r.score >= t) !== (s.expected >= t)) mismatch++;
+    }
+    console.log(id, m.samples.length, {delta, heatDelta, mismatch});
+    assert.ok(!mismatch && delta <= 0.0001 && heatDelta <= 2, "Runtime mismatch");
+  }
 }
+if (require.main === module) verify(fs.readFileSync(__dirname + "/Inference.html", "utf8"));
+module.exports = verify;
