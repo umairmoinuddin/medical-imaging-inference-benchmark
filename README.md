@@ -61,3 +61,7 @@ The source distribution contains the recorded JSON and per-image CSV results. Tr
 One seed, one fixed public split per task, downsampled images, no calibration study, no external validation and no test on real clinical workflows. The labels are supplied by the dataset. No patient uploads should be used. An independent external cohort, patient-level splits and subgroup audits would be necessary to study generalization.
 
 This AI-assisted implementation is an independent portfolio exercise inspired by medical imaging coursework. No academy code, course checkpoints, customer data or employer infrastructure are included. Synthetic images from the companion Healthcare Evidence Lab were excluded from training and evaluation.
+
+## Continuous checks
+
+GitHub Actions runs five Python tests and three JavaScript tests without downloading medical images. The checks recompute metrics from the recorded CSV files and exercise the duplicate policy and inference engine. Training, direct checks of the source images and the 780-case parity test run locally. The generated HTML embeds test images, so it stays outside this source repository.
