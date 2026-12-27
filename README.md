@@ -15,6 +15,19 @@ On the BreastMNIST test split, the CNN found 10 more malignant examples than log
 
 **Overlap finding.** BreastMNIST test index 76 has exactly the same 64 × 64 pixels as train index 115. The headline results retain the official splits. Removing this test row leaves 155 images, 27 false alarms, 9 misses and CNN AUROC 0.874. This sensitivity check does not remove near duplicates or establish patient-level independence. No exact chest test matches were found against training and validation.
 
+## What changed after removing exact repeats?
+
+A second run kept only the first occurrence of each pixel array in training, validation, then test order. Labels play no role in selection. The [audit records](results/unique) include the original indices and label conflicts. The offline viewer retains the official splits.
+
+| Dataset | Removed from train / validation / test | Remaining test images | CNN AUROC | Sensitivity | Specificity |
+|---|---|---:|---:|---:|---:|
+| BreastMNIST | 0 / 0 / 1 | 155 | 0.874 | 78.6% | 76.1% |
+| PneumoniaMNIST | 18 / 8 / 3 | 621 | 0.971 | 98.2% | 79.5% |
+
+The breast duplicate carries **opposite binary labels**. Its training label is malignant and its test label is normal or benign. We cannot determine which label is correct from this archive.
+
+Eight chest validation images matched training images. Three additional test rows repeated other test images. After filtering and retraining, the chest threshold changed from 0.191 to 0.537. The model missed 7 of 387 positives and raised 48 false alarms among 234 negatives. The original run missed 14 of 390 and raised 32 false alarms. Training inputs, checkpoint, operating threshold and test composition all changed. These runs cannot isolate the effect of any one change.
+
 ## Reproduce
 
 Python 3.13 on Apple Silicon CPU was used for the recorded run. Use an isolated environment. The first step downloads two public files from Zenodo and checks the published MD5 values. Node is needed only for the final cross-runtime test.
@@ -25,6 +38,9 @@ Python 3.13 on Apple Silicon CPU was used for the recorded run. Use an isolated 
     python -m unittest -v
     python fetch.py
     python train.py
+    python train.py --unique
+    python -m unittest -v
+    node --test test_engine.js
     python export.py
     node check.js
 

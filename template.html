@@ -52,7 +52,7 @@ function init(){
  model=models[$('task').value];const breast=model===models.breastmnist;
  labels=breast?['Normal or benign','Malignant']:['Normal','Pneumonia'];
  $('title').textContent=breast?'Breast ultrasound classification':'Pediatric chest X-ray classification';
- $('note').textContent=breast?'Test image 76 also appears in the development data. Excluding it gives CNN AUROC '+model.metrics.cnn_excluding_exact_matches.auc.toFixed(3)+'. Normal and benign share one label.':'No exact test pixel matches found in development. Patient-level independence has not been verified.';
+ $('note').textContent=breast?'Test image 76 also appears in training with the opposite label. Excluding it gives CNN AUROC '+model.metrics.cnn_excluding_exact_matches.auc.toFixed(3)+'. Normal and benign share one label.':'Eight validation images match training and three test entries repeat other test images. Patient-level independence has not been verified.';
  $('count').textContent=model.samples.length+' IMAGES · TARGET '+labels[1].toUpperCase();
  $('cut').value=model.metrics.cnn.threshold;$('filter').value='all';select()
 }

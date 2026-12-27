@@ -1,0 +1,52 @@
+{
+  "epoch": 10,
+  "val_auc": 0.8989139515455306,
+  "cnn": {
+    "auc": 0.8742098609355246,
+    "threshold": 0.5075375437736511,
+    "tn": 86,
+    "fp": 27,
+    "fn": 9,
+    "tp": 33,
+    "sensitivity": 0.7857142857142857,
+    "specificity": 0.7610619469026548,
+    "accuracy": 0.7677419354838709
+  },
+  "logistic": {
+    "auc": 0.8314369995785926,
+    "threshold": 0.5805297553365807,
+    "tn": 101,
+    "fp": 12,
+    "fn": 19,
+    "tp": 23,
+    "sensitivity": 0.5476190476190477,
+    "specificity": 0.8938053097345132,
+    "accuracy": 0.8
+  },
+  "exact_overlap": [],
+  "cnn_excluding_exact_matches": {
+    "auc": 0.8742098609355246,
+    "threshold": 0.5075375437736511,
+    "tn": 86,
+    "fp": 27,
+    "fn": 9,
+    "tp": 33,
+    "sensitivity": 0.7857142857142857,
+    "specificity": 0.7610619469026548,
+    "accuracy": 0.7677419354838709
+  },
+  "split_sizes": [
+    546,
+    78,
+    155
+  ],
+  "removed": [
+    {
+      "split": "test",
+      "index": 76,
+      "first_split": "train",
+      "first_index": 115,
+      "conflicting_label": true
+    }
+  ]
+}

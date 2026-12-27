@@ -3,7 +3,8 @@
 import copy
 import hashlib
 import json
-import sys
+import argparse
+from audit import unique_indices
 from pathlib import Path
 import numpy as np
 import torch
@@ -96,11 +97,15 @@ def choose(y, p):
     return float(levels[1 + np.argmax((t - f)[1:])])
 
 
-def fit(name):
+def fit(name, deduplicate=False):
     torch.set_num_threads(4)
     torch.manual_seed(42)
     torch.use_deterministic_algorithms(True)
-    (x, y), (v, w), (test, truth) = load(name)
+    pairs = load(name)
+    kept, removed = unique_indices(pairs)
+    if deduplicate:
+        pairs = [(a[ids], b[ids]) for (a, b), ids in zip(pairs, kept)]
+    (x, y), (v, w), (test, truth) = pairs
     model = Net()
     loss = nn.BCEWithLogitsLoss(pos_weight=(1 - y).sum() / y.sum())
     opt = torch.optim.AdamW(model.parameters(), lr=0.002)
@@ -119,7 +124,9 @@ def fit(name):
             best, weights, step = score, copy.deepcopy(model.state_dict()), epoch + 1
     model.load_state_dict(weights)
     out = ROOT / "results"
-    out.mkdir(exist_ok=True)
+    if deduplicate:
+        out = out / "unique"
+    out.mkdir(parents=True, exist_ok=True)
     torch.save(weights, out / f"{name}.pt")
     threshold = choose(w, infer(model, v))
 
@@ -145,11 +152,16 @@ def fit(name):
         exact_overlap=overlap,
         cnn_excluding_exact_matches=stats(labels[keep], probs[keep], threshold),
     )
+    if deduplicate:
+        report["split_sizes"] = list(map(len, kept))
+        report["removed"] = removed
     print(report, flush=True)
     (out / f"{name}.json").write_text(json.dumps(report, indent=2) + "\n")
     np.savetxt(
         out / f"{name}.csv",
-        np.column_stack([np.arange(len(test)), labels, probs, base]),
+        np.column_stack(
+            [kept[2] if deduplicate else np.arange(len(test)), labels, probs, base]
+        ),
         fmt=["%d", "%d", "%.9g", "%.9g"],
         delimiter=",",
         header="test_index,target,cnn_score,logistic_score",
@@ -158,5 +170,13 @@ def fit(name):
 
 
 if __name__ == "__main__":
-    for task in sys.argv[1:] or TASKS:
-        fit(task)
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--unique",
+        action="store_true",
+        help="Keep one occurrence per exact pixel array",
+    )
+    parser.add_argument("tasks", nargs="*")
+    args = parser.parse_args()
+    for task in args.tasks or TASKS:
+        fit(task, args.unique)
