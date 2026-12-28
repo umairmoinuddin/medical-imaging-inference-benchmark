@@ -1,6 +1,17 @@
-# When a better ranking produces more false alarms
+# How well do medical image classifiers travel?
 
 A reproducible medical image inference benchmark with a browser runtime, case-level error inspection and a PyTorch reference implementation. Research only. No clinical use.
+
+I trained four compact architectures across three seeds per task. I then took the screened seed-42 CNN to two external datasets without changing its weights or threshold. Both models lost ranking performance.
+
+| Task | Screened source AUROC | External AUROC | External errors at frozen threshold |
+|---|---:|---:|---|
+| Breast ultrasound | 0.835 on 133 images | 0.661 on 1,064 BUS-BRA cases | 137 misses and 298 false alarms |
+| Pediatric chest X-ray | 0.960 on 621 images | 0.571 on 190 Nigerian images | 24 misses and 56 false alarms |
+
+These comparisons change data sources and sometimes evaluation units or class definitions. They cannot identify a single cause or establish clinical validity. [Methods and data credits](DATA.md) · [All runs](reports/models.json) · [Comparison table](reports/summary.csv) · [Download the offline calibration explorer](reports/Reliability.html)
+
+## Original benchmark
 
 On the BreastMNIST test split, the CNN found 10 more malignant examples than logistic regression and raised 15 more false alarms at their validation-selected thresholds. Its ranking improved while accuracy fell. The browser demo lets you inspect the errors and change the threshold to explore this tradeoff.
 
@@ -17,7 +28,7 @@ On the BreastMNIST test split, the CNN found 10 more malignant examples than log
 
 ## What changed after removing exact repeats?
 
-A second run kept only the first occurrence of each pixel array in training, validation, then test order. Labels play no role in selection. The [audit records](results/unique) include the original indices and label conflicts. The offline viewer retains the official splits.
+A second run kept only the first occurrence of each pixel array in training, validation, then test order. Labels play no role in selection. The [audit records](results/unique) include the original indices and label conflicts. The offline viewer switches between the official and filtered experiments.
 
 | Dataset | Removed from train / validation / test | Remaining test images | CNN AUROC | Sensitivity | Specificity |
 |---|---|---:|---:|---:|---:|
@@ -30,23 +41,25 @@ Eight chest validation images matched training images. Three additional test row
 
 ## Reproduce
 
-Python 3.13 on Apple Silicon CPU was used for the recorded run. Use an isolated environment. The first step downloads two public files from Zenodo and checks the published MD5 values. Node is needed only for the final cross-runtime test.
+Python 3.13 on Apple Silicon CPU was used for the recorded run. Use an isolated environment. The fetch script downloads two public files from Zenodo and checks the published MD5 values. Node is needed only for the final cross-runtime test.
 
     python3 -m venv .venv
     source .venv/bin/activate
     python -m pip install -r requirements.txt
     python -m unittest -v
     python fetch.py
-    python train.py
-    python train.py --unique
+    python train.py --run demo
+    python train.py --run demo --unique
+    python experiment.py screened
+    python analysis.py runs/screened
     python -m unittest -v
     node --test test_engine.js
-    python export.py
+    python export.py --run demo --screened screened
     node check.js
 
 Open Inference.html locally. Run inference on breast test image 0, a missed malignant label in the recorded run. Compare the two predictions. Select the chest X-ray dataset and False alarms to examine 32 mistakes. Threshold changes are exploratory. Reset before comparing to the table. No uploads, account, API keys or Snowflake warehouse are needed.
 
-The source distribution contains the recorded JSON and per-image CSV results. Training overwrites those results in the working copy. The data, weights and generated HTML are excluded from version control. Each CSV contains the zero-based official test index, recoded binary target and uncalibrated scores for the two models. See [data attribution](DATA.md).
+The source distribution contains the recorded JSON and per-image CSV results. Use fresh names for new runs. Training writes under runs/ and refuses existing experiment directories. The data, weights and generated HTML are excluded from version control. Each CSV contains the zero-based official test index, recoded binary target and uncalibrated scores for the two models. See [data attribution](DATA.md).
 
 ## Design
 
@@ -62,6 +75,20 @@ One seed, one fixed public split per task, downsampled images, no calibration st
 
 This AI-assisted implementation is an independent portfolio exercise inspired by medical imaging coursework. No academy code, course checkpoints, customer data or employer infrastructure are included. Synthetic images from the companion Healthcare Evidence Lab were excluded from training and evaluation.
 
-## Continuous checks
+## Similarity screening and uncertainty
 
-GitHub Actions runs five Python tests and three JavaScript tests without downloading medical images. The checks recompute metrics from the recorded CSV files and exercise the duplicate policy and inference engine. Training, direct checks of the source images and the 780-case parity test run locally. The generated HTML embeds test images, so it stays outside this source repository.
+The screened study differs from the 12-epoch original. I used eight epochs, seeds 42, 73 and 101, and compact CNN, residual, densely connected and inverted bottleneck networks trained from scratch. Each image was compared to every earlier image in train, validation and test order. I dropped rows above 0.99 Pearson correlation regardless of labels, leaving 516/66/133 ultrasound and 4,690/516/621 chest images. Correlation can reject distinct scans and miss transformed copies. The screening function accepts patient IDs, but the source arrays lack them. Patient independence remains unverified.
+
+The highest three-seed mean AUROCs were 0.878 for dense ultrasound and 0.965 for chest CNN. These are descriptive comparisons on the same test sets. The summary reports sample SD across seeds and 95% percentile intervals for mean AUROC minus logistic AUROC using 4,000 paired, class-stratified image resamples with fixed models. Every ultrasound interval includes zero. All chest intervals exclude zero. The intervals omit training uncertainty, patient clustering and multiple comparison adjustment.
+
+I fitted logistic calibration on validation logits. Lower Brier scores are better. On chest data the CNN improved from 0.130 to 0.106 while the dense network worsened from 0.085 to 0.114. Open reports/Reliability.html locally for bin counts and observed frequencies. The stability test adds 0.03 brightness, clips to range and measures score change, Grad-CAM mean absolute change and peak agreement on active maps. This single perturbation cannot validate localization.
+
+## Reproduce the external evaluation
+
+After the screened run, review [source terms](DATA.md) and place the two original archives in data/ as BUSBRA.zip and nigeria.zip. The latter is NG Pneum Dataset.zip renamed locally. Run `python external.py screened`. The script verifies archive checksums, image counts and checkpoint hashes. It applies the validation calibration to the case mean for BUS-BRA and individual image scores for Nigeria. The results are [ultrasound](reports/breastmnist-external.json) and [chest](reports/pneumoniamnist-external.json). The [training manifest](reports/run.json) records the original environment and source hashes before later CLI and viewer changes.
+
+## Verification and Snowflake
+
+GitHub Actions checks recorded metrics, the screening policy and JavaScript engine. A second job trains a synthetic CNN for one epoch and compares exported scores, decisions and Grad-CAM with PyTorch. Real-image parity runs locally. The six packs contain 2,310 evaluations including repeated images across experiments. No raw images, checkpoints or generated inference page are committed.
+
+[tracking.sql](tracking.sql) registers eight aggregate rows for screened_v3 in Snowflake. It skips existing run, dataset and architecture keys. Adapt the warehouse and schema for your sandbox. Running this optional SQL can consume warehouse credits. All inference and training run locally.
