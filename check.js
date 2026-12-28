@@ -2,12 +2,16 @@ const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const forward = require("./engine.js");
 
-function verify(page) {
+function verify(page, sizes) {
   const engine = fs.readFileSync(__dirname + "/engine.js", "utf8");
   assert.ok(page.includes(engine), "Stale browser engine. Rebuild with export.py.");
   const models = JSON.parse(page.split("const models=")[1].split(";\n")[0]);
-  const sizes = { breastmnist: 156, pneumoniamnist: 624 };
-  assert.deepEqual(Object.keys(models).sort(), Object.keys(sizes));
+  if (!sizes) {
+    sizes = { breastmnist: 156, pneumoniamnist: 624 };
+    if ("unique/breastmnist" in models) Object.assign(sizes, {"unique/breastmnist":155,"unique/pneumoniamnist":621});
+    if ("screened/breastmnist" in models) Object.assign(sizes, {"screened/breastmnist":133,"screened/pneumoniamnist":621});
+  }
+  assert.deepEqual(Object.keys(models).sort(), Object.keys(sizes).sort());
   for (const [id, m] of Object.entries(models)) {
     assert.equal(m.samples.length, sizes[id], id);
     const t = m.metrics.cnn.threshold;

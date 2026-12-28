@@ -97,7 +97,7 @@ def choose(y, p):
     return float(levels[1 + np.argmax((t - f)[1:])])
 
 
-def fit(name, deduplicate=False):
+def fit(name, out, deduplicate=False):
     torch.set_num_threads(4)
     torch.manual_seed(42)
     torch.use_deterministic_algorithms(True)
@@ -123,10 +123,6 @@ def fit(name, deduplicate=False):
         if score > best:
             best, weights, step = score, copy.deepcopy(model.state_dict()), epoch + 1
     model.load_state_dict(weights)
-    out = ROOT / "results"
-    if deduplicate:
-        out = out / "unique"
-    out.mkdir(parents=True, exist_ok=True)
     torch.save(weights, out / f"{name}.pt")
     threshold = choose(w, infer(model, v))
 
@@ -176,7 +172,11 @@ if __name__ == "__main__":
         action="store_true",
         help="Keep one occurrence per exact pixel array",
     )
-    parser.add_argument("tasks", nargs="*")
+    parser.add_argument("--run", required=True)
     args = parser.parse_args()
-    for task in args.tasks or TASKS:
-        fit(task, args.unique)
+    if not args.run.isidentifier():
+        parser.error("Invalid run name")
+    out = ROOT / "runs" / args.run / ("unique" if args.unique else "official")
+    out.mkdir(parents=True, exist_ok=False)
+    for task in TASKS:
+        fit(task, out, args.unique)

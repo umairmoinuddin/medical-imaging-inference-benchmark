@@ -6,6 +6,7 @@
 <header><b>Evidence Lab &nbsp; / &nbsp; Image inference</b><small>MEDMNIST+ &nbsp; • &nbsp; RESEARCH ONLY &nbsp; • &nbsp; NO CLINICAL USE</small></header>
 <h1 id="title"></h1><p>Run a convolutional neural network in your browser on labeled 64 × 64 test images. No upload or remote inference.</p>
 <nav><select aria-label="Dataset" id="task"><option value="breastmnist">Breast ultrasound</option><option value="pneumoniamnist">Pediatric chest X-ray</option></select>
+<select id="experiment" aria-label="Experiment"><option value="">Official</option><option value="unique/">Exact duplicates removed</option><option value="screened/">Similarity screened · CNN 42</option></select>
 <select id="filter" aria-label="Outcome at original threshold"><option value="all">All test images</option><option value="fn">Missed targets</option><option value="fp">False alarms</option><option value="tp">True positives</option><option value="tn">True negatives</option></select>
 <div><button id="prev">←</button> <span id="position"></span> <button id="next">→</button></div><button id="run">Run inference</button></nav>
 <main><section><div class="line" style="margin-bottom:13px"><small id="case"></small><small id="time"></small></div>
@@ -39,24 +40,29 @@ function update(){
 function run(){
  const i=ids[pos],s=model.samples[i],pixels=decode(s.image),start=performance.now(),r=forward(pixels,model);
  $('time').textContent='CPU · '+(performance.now()-start).toFixed(1)+' ms';score=r.score;
- $('case').textContent=$('task').value.toUpperCase()+' / TEST '+String(i).padStart(3,'0');
+ $('case').textContent=$('task').value.toUpperCase()+' / TEST '+String(s.index).padStart(3,'0');
  $('position').textContent=(pos+1)+' / '+ids.length;
- $('overlap').textContent=model.metrics.exact_overlap.includes(i)?'EXACT DEVELOPMENT DUPLICATE':'';
+ $('overlap').textContent=model.metrics.exact_overlap.includes(s.index)?'EXACT DEVELOPMENT DUPLICATE':'';
  paint('scan',pixels);paint('cam',pixels,r.map);
  $('desc').textContent=(Math.max(...r.map)?'The 8 × 8 map highlights features contributing to the target logit.':'No positive activation for this target.')+' It does not outline disease or establish a diagnosis.';update()
 }
 function select(){
- ids=model.samples.map((s,i)=>i).filter(i=>{const s=model.samples[i],p=s.expected>=model.metrics.cnn.threshold;return $('filter').value==='all'||$('filter').value===(p?(s.label?'tp':'fp'):(s.label?'fn':'tn'))});pos=0;run()
+ ids=model.samples.map((s,i)=>i).filter(i=>{const s=model.samples[i],p=s.expected>=model.metrics.cnn.threshold;return $('filter').value==='all'||$('filter').value===(p?(s.label?'tp':'fp'):(s.label?'fn':'tn'))});pos=0;
+ document.querySelector('main').hidden=!ids.length;
+ document.querySelector('main').style.display=ids.length?'':'none';
+ for(const b of ['prev','next','run']) $(b).disabled=!ids.length;
+ if(ids.length) run(); else $('position').textContent='No matching images'
 }
 function init(){
- model=models[$('task').value];const breast=model===models.breastmnist;
+ model=models[$('experiment').value+$('task').value];const breast=$('task').value==='breastmnist';
  labels=breast?['Normal or benign','Malignant']:['Normal','Pneumonia'];
  $('title').textContent=breast?'Breast ultrasound classification':'Pediatric chest X-ray classification';
- $('note').textContent=breast?'Test image 76 also appears in training with the opposite label. Excluding it gives CNN AUROC '+model.metrics.cnn_excluding_exact_matches.auc.toFixed(3)+'. Normal and benign share one label.':'Eight validation images match training and three test entries repeat other test images. Patient-level independence has not been verified.';
+ $('note').textContent=$('experiment').value?'Original test indices retained. Similar images can come from different people and one person can have dissimilar scans. Patient independence is unknown.':breast?'Test image 76 also appears in training with the opposite label. Excluding it gives CNN AUROC '+model.metrics.cnn_excluding_exact_matches.auc.toFixed(3)+'. Normal and benign share one label.':'Eight validation images match training and three test entries repeat other test images. Patient-level independence has not been verified.';
  $('count').textContent=model.samples.length+' IMAGES · TARGET '+labels[1].toUpperCase();
  $('cut').value=model.metrics.cnn.threshold;$('filter').value='all';select()
 }
-$('task').onchange=init;$('filter').onchange=select;$('cut').oninput=update;$('run').onclick=run;
+for(const option of [...$('experiment').options]) if(!models[option.value+'breastmnist']) option.remove();
+$('experiment').onchange=init;$('task').onchange=init;$('filter').onchange=select;$('cut').oninput=update;$('run').onclick=run;
 $('next').onclick=()=>{pos=(pos+1)%ids.length;run()};$('prev').onclick=()=>{pos=(pos+ids.length-1)%ids.length;run()};
 $('reset').onclick=()=>{$('cut').value=model.metrics.cnn.threshold;update()};init();
 </script></html>
