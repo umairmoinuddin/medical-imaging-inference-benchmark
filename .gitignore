@@ -8,3 +8,7 @@ Inference.html
 *.pt
 *.p8
 *.pem
+runs/
+*.html.tmp
+Demo*.html
+*.mp4
