@@ -15,6 +15,14 @@ I trained four compact architectures across three seeds per task. I then took th
 
 These comparisons change data sources and sometimes evaluation units or class definitions. They cannot identify a single cause or establish clinical validity. [Methods and data credits](DATA.md) · [All runs](reports/models.json) · [Comparison table](reports/summary.csv) · [Download the offline calibration explorer](reports/Reliability.html)
 
+## Does calibration beat a fixed probability on external data?
+
+On 190 external chest images, calibration improved Brier score from 0.439 to 0.344. A constant 50% prediction scored **0.250**. Lower is better. I would investigate this transfer failure before considering the scores reliable.
+
+[![External chest Brier scores were 0.439 raw, 0.344 calibrated and 0.250 for a constant prediction.](finding.svg)](RESEARCH.md)
+
+[Source code](evidence.py) · [Results](evidence.json) · [Regression tests](test_evidence.py) · [Reproduce the experiment](RESEARCH.md)
+
 ## Original benchmark
 
 On the BreastMNIST test split, the CNN found 10 more malignant examples than logistic regression and raised 15 more false alarms at their validation-selected thresholds. Its ranking improved while accuracy fell. The browser demo lets you inspect the errors and change the threshold to explore this tradeoff.

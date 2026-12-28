@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 342">
+<rect width="940" height="342" rx="20" fill="#0c192d"/>
+<g fill="#f6faff" font-family="Arial,sans-serif">
+<text x="38" y="60" font-size="38" font-weight="bold">Chest X-ray transfer · 190 images</text>
+<text x="38" y="104" font-size="27" fill="#b5c7df">External Brier score / lower is better</text>
+<text x="38" y="170" font-size="28">Raw CNN</text>
+<rect x="305" y="147" width="442" height="24" fill="#253953" rx="6"/>
+<rect x="305" y="147" width="387.71" height="24" fill="#ffac7d" rx="6"/>
+<text x="780" y="170" font-size="30" fill="#ffac7d">0.439</text>
+<text x="38" y="234" font-size="28">Calibrated CNN</text>
+<rect x="305" y="211" width="442" height="24" fill="#253953" rx="6"/>
+<rect x="305" y="211" width="304.51" height="24" fill="#60e4c1" rx="6"/>
+<text x="780" y="234" font-size="30" fill="#60e4c1">0.344</text>
+<text x="38" y="298" font-size="28">Fixed 50%</text>
+<rect x="305" y="275" width="442" height="24" fill="#253953" rx="6"/>
+<rect x="305" y="275" width="221.00" height="24" fill="#89baff" rx="6"/>
+<text x="780" y="298" font-size="30" fill="#89baff">0.250</text>
+</g></svg>

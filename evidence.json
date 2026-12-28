@@ -1,0 +1,44 @@
+{
+  "breastmnist": {
+    "checkpoint": "ac97a7a969a64402afbb5dc102765b5e15bb2864e569bd068e8f87ffb0918af7",
+    "external": {
+      "beats_both": true,
+      "calibrated": 0.239511,
+      "constant": 0.25,
+      "gain_vs_constant": 0.010489,
+      "gain_vs_raw": 0.030555,
+      "raw": 0.270066,
+      "units": 1064
+    },
+    "source": {
+      "beats_both": true,
+      "calibrated": 0.131661,
+      "constant": 0.25,
+      "gain_vs_constant": 0.118339,
+      "gain_vs_raw": 0.055582,
+      "raw": 0.187244,
+      "units": 133
+    }
+  },
+  "pneumoniamnist": {
+    "checkpoint": "81c56c7bec5eb6cf9512aa6de689bfcf0fa1cb41e81a6b88f143e0fc87b96503",
+    "external": {
+      "beats_both": false,
+      "calibrated": 0.344467,
+      "constant": 0.25,
+      "gain_vs_constant": -0.094467,
+      "gain_vs_raw": 0.094116,
+      "raw": 0.438583,
+      "units": 190
+    },
+    "source": {
+      "beats_both": true,
+      "calibrated": 0.110212,
+      "constant": 0.25,
+      "gain_vs_constant": 0.139788,
+      "gain_vs_raw": 0.140097,
+      "raw": 0.250309,
+      "units": 621
+    }
+  }
+}
