@@ -15,6 +15,14 @@ I trained four compact architectures across three seeds per task. I then took th
 
 These comparisons change data sources and sometimes evaluation units or class definitions. They cannot identify a single cause or establish clinical validity. [Methods and data credits](DATA.md) · [All runs](reports/models.json) · [Comparison table](reports/summary.csv) · [Download the offline calibration explorer](reports/Reliability.html)
 
+## My engineering decisions
+
+- **Design** — I designed a transfer test that keeps the model weights and decision threshold fixed when the dataset changes.
+- **Implementation** — I implemented [external evaluation](external.py) and compared the frozen CNN with its original benchmark on each task.
+- **AI assistance** — I used AI to help implement this independent research benchmark and summarize its limitations.
+- **What failed** — The chest X-ray model’s AUROC fell from 0.960 on the screened dataset to 0.571 on the external dataset.
+- **Before production** — I’d keep this research-only and require independent validation on representative data from the intended site before considering deployment.
+
 ## Does calibration beat a fixed probability on external data?
 
 On 190 external chest images, calibration improved Brier score from 0.439 to 0.344. A constant 50% prediction scored **0.250**. Lower is better. I would investigate this transfer failure before considering the scores reliable.
