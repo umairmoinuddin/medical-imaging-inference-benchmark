@@ -2,6 +2,10 @@
 
 A reproducible medical image inference benchmark with a browser runtime, case-level error inspection and a PyTorch reference implementation. Research only. No clinical use.
 
+![Chest X-ray test image and AUROC of 0.960 on screened and 0.571 on external data](preview.png)
+
+*Research illustration. PneumoniaMNIST 64×64 test image 0, enlarged for display. [Yang et al. and original data credits](DATA.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The example image comes from the source dataset.*
+
 I trained four compact architectures across three seeds per task. I then took the screened seed-42 CNN to two external datasets without changing its weights or threshold. Both models lost ranking performance.
 
 | Task | Screened source AUROC | External AUROC | External errors at frozen threshold |
